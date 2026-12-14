@@ -24,6 +24,7 @@
  ******************************************************************************/
 package com.fortify.ssc.parser.fortifyaa;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -38,6 +39,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 
 import org.junit.jupiter.api.Test;
@@ -141,6 +143,32 @@ class FortifyAAParserPluginTest {
 		System.err.println("\n\n---- "+SAMPLE_FILE+" - parseVulnerabilities");
 		new FortifyAAParserPlugin().parseVulnerabilities(getScanData(SAMPLE_FILE), vulnerabilityHandler);
 		// TODO Check actual output
+	}
+
+	@Test
+	void testParseScanEngineVersion() throws Exception {
+		assertEquals("FAA 26.4.0.0.3", parseEngineVersion(getScanData(SAMPLE_FILE)));
+	}
+
+	@Test
+	void testParseScanEngineVersionFallsBackToDriverVersion() throws Exception {
+		String sarif = "{\"version\":\"2.1.0\",\"runs\":[{\"tool\":{\"driver\":{\"version\":\"27.1\"}},"
+				+ "\"invocations\":[{\"properties\":{\"agent\":\"FAA (Pi+Sonnet5)\"}}]}]}";
+		assertEquals("FAA 27.1.0.1", parseEngineVersion(getScanData(sarif, true)));
+	}
+
+	private String parseEngineVersion(ScanData scanData) throws Exception {
+		AtomicReference<String> engineVersion = new AtomicReference<>();
+		ScanBuilder capturingBuilder = (ScanBuilder) Proxy.newProxyInstance(
+				FortifyAAParserPluginTest.class.getClassLoader(), new Class[] { ScanBuilder.class },
+				(proxy, method, args) -> {
+					if ( "setEngineVersion".equals(method.getName()) ) {
+						engineVersion.set((String) args[0]);
+					}
+					return null;
+				});
+		new FortifyAAParserPlugin().parseScan(scanData, capturingBuilder);
+		return engineVersion.get();
 	}
 
 	@Test

@@ -32,3 +32,9 @@ canonical sink location per finding).
   releases: snapshot results can be followed by preview or release results, but
   can't be uploaded to an application version that already contains preview or
   release results.
+
+* **Scan label**
+  When `automationDetails.id` is absent or blank, the plugin uses the original
+  FAA version and agent/model as the SSC scan label, for example
+  `27.1-preview2 / FAA (Pi+Sonnet5)`. An explicit `automationDetails.id` takes
+  precedence. If only the version or agent is available, that value is used alone.

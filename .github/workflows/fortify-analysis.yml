@@ -16,7 +16,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: fortify/shared-github/.github/workflows/reusable-fortify-analysis.yml@5ad1afec0f56a21b03f0887eea35505cb6a66554
+    uses: fortify/shared-github/.github/workflows/reusable-fortify-analysis.yml@90fe3e2f613a5ed8f030e5ab117ba58ce847e133
     with:
       java-version: '17'
     secrets: inherit

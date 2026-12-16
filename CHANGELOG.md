@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.2](https://github.com/fortify/fortify-ssc-parser-faa/compare/v1.1.1...v1.1.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* preserve FAA provenance in scan labels ([3ef6c31](https://github.com/fortify/fortify-ssc-parser-faa/commit/3ef6c31f90bcfe37d4255dd0d54f00b0488f3f37))
+* Report SSC-comparable engine version independent of agent/model ([3ef6c31](https://github.com/fortify/fortify-ssc-parser-faa/commit/3ef6c31f90bcfe37d4255dd0d54f00b0488f3f37))
+
 ## [1.1.1](https://github.com/fortify/fortify-ssc-parser-faa/compare/v1.1.0...v1.1.1) (2026-08-26)
 
 

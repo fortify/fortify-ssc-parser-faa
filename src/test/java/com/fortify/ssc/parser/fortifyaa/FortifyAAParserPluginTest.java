@@ -24,6 +24,8 @@
  ******************************************************************************/
 package com.fortify.ssc.parser.fortifyaa;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -38,6 +40,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 
 import org.junit.jupiter.api.Test;
@@ -141,6 +144,67 @@ class FortifyAAParserPluginTest {
 		System.err.println("\n\n---- "+SAMPLE_FILE+" - parseVulnerabilities");
 		new FortifyAAParserPlugin().parseVulnerabilities(getScanData(SAMPLE_FILE), vulnerabilityHandler);
 		// TODO Check actual output
+	}
+
+	@Test
+	void testParseScanEngineVersion() throws Exception {
+		assertEquals("FAA 26.4.0.0.3", parseEngineVersion(getScanData(SAMPLE_FILE)));
+	}
+
+	@Test
+	void testParseScanEngineVersionFallsBackToDriverVersion() throws Exception {
+		String sarif = "{\"version\":\"2.1.0\",\"runs\":[{\"tool\":{\"driver\":{\"version\":\"27.1\"}},"
+				+ "\"invocations\":[{\"properties\":{\"agent\":\"FAA (Pi+Sonnet5)\"}}]}]}";
+		assertEquals("FAA 27.1.0.1", parseEngineVersion(getScanData(sarif, true)));
+		assertEquals("27.1 / FAA (Pi+Sonnet5)", parseScanProperty(getScanData(sarif, true), "setScanLabel"));
+	}
+
+	@Test
+	void testParseScanLabelUsesOriginalVersionAndAgent() throws Exception {
+		assertEquals("26.4-preview3 / FAA (Pi+Sonnet5)", parseScanProperty(getScanData(SAMPLE_FILE), "setScanLabel"));
+	}
+
+	@Test
+	void testParseScanLabelPreservesAutomationDetails() throws Exception {
+		String sarif = "{\"version\":\"2.1.0\",\"runs\":[{\"automationDetails\":{\"id\":\"CI/build-42\"},"
+				+ "\"invocations\":[{\"properties\":{\"agentVersion\":\"27.1\",\"agent\":\"FAA (Pi+Sonnet5)\"}}]}]}";
+		assertEquals("CI/build-42", parseScanProperty(getScanData(sarif, true), "setScanLabel"));
+	}
+
+	@Test
+	void testParseScanLabelUsesVersionWithoutAgent() throws Exception {
+		String sarif = "{\"version\":\"2.1.0\",\"runs\":[{\"tool\":{\"driver\":{\"version\":\"27.1\"}},"
+				+ "\"automationDetails\":{\"id\":\" \"}}]}";
+		assertEquals("27.1", parseScanProperty(getScanData(sarif, true), "setScanLabel"));
+	}
+
+	@Test
+	void testParseScanLabelUsesAgentWithoutVersion() throws Exception {
+		String sarif = "{\"version\":\"2.1.0\",\"runs\":[{\"invocations\":[{\"properties\":{\"agent\":\"FAA (Pi+Sonnet5)\"}}]}]}";
+		assertEquals("FAA (Pi+Sonnet5)", parseScanProperty(getScanData(sarif, true), "setScanLabel"));
+	}
+
+	@Test
+	void testParseScanLabelAbsentWithoutMetadata() throws Exception {
+		assertNull(parseScanProperty(getScanData("{\"version\":\"2.1.0\",\"runs\":[]}", true), "setScanLabel"));
+	}
+
+	private String parseEngineVersion(ScanData scanData) throws Exception {
+		return parseScanProperty(scanData, "setEngineVersion");
+	}
+
+	private String parseScanProperty(ScanData scanData, String setter) throws Exception {
+		AtomicReference<String> value = new AtomicReference<>();
+		ScanBuilder capturingBuilder = (ScanBuilder) Proxy.newProxyInstance(
+				FortifyAAParserPluginTest.class.getClassLoader(), new Class[] { ScanBuilder.class },
+				(proxy, method, args) -> {
+					if ( setter.equals(method.getName()) ) {
+						value.set((String) args[0]);
+					}
+					return null;
+				});
+		new FortifyAAParserPlugin().parseScan(scanData, capturingBuilder);
+		return value.get();
 	}
 
 	@Test

@@ -24,6 +24,8 @@ public class ScanParser {
     private int numFiles = 0;
     private String agent;
     private String agentVersion;
+    private String driverVersion;
+    private String scanLabel;
     private Integer elapsedSeconds;
     
 	public ScanParser(final ScanData scanData, final ScanEntry scanEntry, final ScanBuilder scanBuilder) {
@@ -37,18 +39,27 @@ public class ScanParser {
 			.handler("/version", jp -> version=jp.getValueAsString())
 			.handler("/runs/*/invocations/*/endTimeUtc", jp -> scanBuilder.setScanDate(jp.readValueAs(Date.class)))
 			.handler("/runs/*/invocations/*/machine", jp -> scanBuilder.setHostName(jp.getValueAsString()))
+			.handler("/runs/*/tool/driver/version", jp -> driverVersion=jp.getValueAsString())
 			.handler("/runs/*/invocations/*/properties/agent", jp -> agent=jp.getValueAsString())
 			.handler("/runs/*/invocations/*/properties/agentVersion", jp -> agentVersion=jp.getValueAsString())
 			.handler("/runs/*/invocations/*/properties/elapsedSeconds", jp -> elapsedSeconds=jp.getValueAsInt())
 			.handler("/runs/*/automationDetails/guid", jp -> scanBuilder.setBuildId(jp.getValueAsString()))
-			.handler("/runs/*/automationDetails/id", jp -> scanBuilder.setScanLabel(jp.getValueAsString()))
+			.handler("/runs/*/automationDetails/id", jp -> scanLabel=jp.getValueAsString())
 			.handler("/runs/*/artifacts", jp -> numFiles+=jp.countArrayEntries())
 			.parse(scanData, scanEntry);
 		
 		if ( !"2.1.0".equals(version) ) {
 			throw new ScanParsingException(MSG_UNSUPPORTED_INPUT_FILE_VERSION+": "+version);
 		}
-		scanBuilder.setEngineVersion(buildEngineVersion());
+		String faaVersion = StringUtils.isNotBlank(agentVersion) ? agentVersion : driverVersion;
+		scanBuilder.setEngineVersion(EngineVersion.fromFaaVersion(faaVersion));
+		if ( StringUtils.isBlank(scanLabel) ) {
+			scanLabel = StringUtils.isBlank(agent) ? faaVersion
+					: StringUtils.isBlank(faaVersion) ? agent : faaVersion + " / " + agent;
+		}
+		if ( StringUtils.isNotBlank(scanLabel) ) {
+			scanBuilder.setScanLabel(scanLabel);
+		}
 		if ( elapsedSeconds != null ) {
 			scanBuilder.setElapsedTime(elapsedSeconds);
 		}
@@ -56,21 +67,5 @@ public class ScanParser {
 			scanBuilder.setNumFiles(numFiles);
 		}
 		scanBuilder.completeScan();
-	}
-	
-	private String buildEngineVersion() {
-		StringBuilder sb = new StringBuilder();
-		if ( StringUtils.isNotBlank(agent) ) {
-			sb.append(agent);
-			if ( StringUtils.isNotBlank(agentVersion) ) {
-				sb.append(" ").append(agentVersion);
-			}
-		}
-		String result = sb.toString();
-		// engineVersion has max 80 chars in SSC
-		if ( result.length() > 80 ) {
-			result = result.substring(0, 77) + "...";
-		}
-		return result.isEmpty() ? "1.0.0" : result;
 	}
 }

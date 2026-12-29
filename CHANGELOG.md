@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.3](https://github.com/fortify/fortify-ssc-parser-faa/compare/v1.1.2...v1.1.3) (2026-12-29)
+
+
+### Bug Fixes
+
+* Shorten plugin description to satisfy SSC manifest schema ([9023653](https://github.com/fortify/fortify-ssc-parser-faa/commit/9023653bb7ef89af47e16a861e33cd49f862df94))
+
 ## [1.1.2](https://github.com/fortify/fortify-ssc-parser-faa/compare/v1.1.1...v1.1.2) (2026-12-16)
 
 

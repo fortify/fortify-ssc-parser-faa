@@ -135,7 +135,9 @@ keep standard SARIF fields intact when changing parsing logic:
 - **`supported-engine-versions`:** deliberately omitted. It is optional per the
   schema, SSC does not act on it, and FAA's release labels (e.g. `26.4-preview3`)
   cannot be expressed in its numeric range pattern.
-- **FAA ↔ plugin version relationships:** whenever a plugin version or data version
-  is tied to specific FAA versions, document that relationship in
-  `plugin-info/description` in `plugin.xml` (e.g. "Data version 6 corresponds to
-  the SARIF data format produced by FAA 26.4-preview3 and later").
+- **`plugin-info/description`:** describe only what the plugin is; don't include
+  change history, data-version details or FAA version compatibility (those belong
+  in the changelog/release notes). The latest plugin version should support output
+  from all recent FAA versions. The manifest schema limits the description to
+  **500 characters**; `PluginManifestTest` validates `plugin.xml` against the
+  `pluginmanifest-1.1.xsd` schema bundled with `plugin-api`.
